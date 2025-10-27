@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
-import { BrainCircuit, HeartPulse, Scale, Cake, ShoppingCart, Soup, Leaf, Bot, Activity, CheckCircle2, PieChart as PieChartIcon } from 'lucide-react';
+import { BrainCircuit, HeartPulse, Scale, Cake, ShoppingCart, Soup, Leaf, Bot, Activity, CheckCircle2, PieChart as PieChartIcon, Carrot, Beef, Milk, Wheat } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { generateDietPlanAction, generateShoppingListAction, suggestRecipesAction } from './actions';
@@ -23,6 +23,7 @@ import { AuthButton } from '@/components/auth-button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Chatbot } from '@/components/chatbot';
 import { type GenerateDietPlanOutput } from '@/ai/flows/generate-diet-plan';
+import { type GenerateShoppingListOutput } from '@/ai/flows/generate-shopping-list';
 import { ResponsiveContainer, PieChart, Pie, Cell, Legend, Tooltip } from 'recharts';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
@@ -139,8 +140,6 @@ const DietPlanChart = ({ data }: { data: GenerateDietPlanOutput['macronutrientDi
 };
 
 const DietPlanDisplay = ({ plan }: { plan: GenerateDietPlanOutput }) => {
-  const dietPlanString = JSON.stringify(plan, null, 2);
-
   return (
     <div className="space-y-8">
       <Card>
@@ -201,12 +200,63 @@ const DietPlanDisplay = ({ plan }: { plan: GenerateDietPlanOutput }) => {
   )
 };
 
+const ShoppingListDisplay = ({ list }: { list: GenerateShoppingListOutput }) => {
+  const getCategoryIcon = (category: string) => {
+    switch (category.toLowerCase()) {
+      case 'produce':
+        return <Carrot className="w-5 h-5 text-primary" />;
+      case 'protein':
+      case 'meat':
+        return <Beef className="w-5 h-5 text-primary" />;
+      case 'dairy & alternatives':
+      case 'dairy':
+        return <Milk className="w-5 h-5 text-primary" />;
+      case 'grains':
+      case 'pantry staples':
+        return <Wheat className="w-5 h-5 text-primary" />;
+      default:
+        return <ShoppingCart className="w-5 h-5 text-primary" />;
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <ShoppingCart className="w-5 h-5 text-primary" /> Shopping List
+        </CardTitle>
+        <CardDescription>
+          Here is your shopping list based on your diet plan.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        {list.shoppingList.map((category, index) => (
+          <div key={index}>
+            <div className="flex items-center gap-3 mb-3">
+              {getCategoryIcon(category.category)}
+              <h3 className="font-semibold text-lg">{category.category}</h3>
+            </div>
+            <div className="space-y-2 ml-2 pl-6 border-l-2 border-border">
+              {category.items.map((item, itemIndex) => (
+                <div key={itemIndex} className="flex justify-between items-center">
+                  <span className="text-muted-foreground">{item.item}</span>
+                  <span className="font-medium text-sm">{item.quantity}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  );
+};
+
 
 export default function NutriGeniusPage() {
   const [isPending, startTransition] = useTransition();
   const [isLoading, setIsLoading] = useState<LoadingState>({ diet: false, list: false, recipes: false });
   const [dietPlan, setDietPlan] = useState<GenerateDietPlanOutput | null>(null);
-  const [shoppingList, setShoppingList] = useState<string | null>(null);
+  const [shoppingList, setShoppingList] = useState<GenerateShoppingListOutput | null>(null);
   const [recipes, setRecipes] = useState<string[] | null>(null);
   const { toast } = useToast();
 
@@ -422,16 +472,8 @@ export default function NutriGeniusPage() {
                     <CardContent className="p-6"><Loader text="Compiling your shopping list..." /></CardContent>
                   </Card>
                 )}
-                {shoppingList && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2"><ShoppingCart className="w-5 h-5 text-primary" /> Shopping List</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <pre className="whitespace-pre-wrap font-body text-sm bg-muted p-4 rounded-md">{shoppingList}</pre>
-                    </CardContent>
-                  </Card>
-                )}
+                {shoppingList && <ShoppingListDisplay list={shoppingList} />}
+
 
                 {isLoading.recipes && (
                   <Card>

@@ -5,7 +5,7 @@ import {
   type GenerateDietPlanInput,
   type GenerateDietPlanOutput
 } from '@/ai/flows/generate-diet-plan';
-import { generateShoppingList } from '@/ai/flows/generate-shopping-list';
+import { generateShoppingList, type GenerateShoppingListOutput } from '@/ai/flows/generate-shopping-list';
 import { suggestRecipes } from '@/ai/flows/suggest-recipes';
 import { askChatbot } from '@/ai/flows/chatbot-flow';
 import { dietPlanSchema } from '@/lib/types';
@@ -35,14 +35,14 @@ export async function generateDietPlanAction(
 
 export async function generateShoppingListAction(
   dietPlan: string
-): Promise<{ data?: string; error?: string }> {
+): Promise<{ data?: GenerateShoppingListOutput; error?: string }> {
   if (!dietPlan) {
     return { error: 'A diet plan is required to generate a shopping list.' };
   }
 
   try {
     const result = await generateShoppingList({ dietPlan });
-    return { data: result.shoppingList };
+    return { data: result };
   } catch (e) {
     console.error(e);
     return { error: 'Failed to generate shopping list. Please try again.' };
