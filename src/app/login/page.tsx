@@ -22,7 +22,6 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
-  const [isRegistering, setIsRegistering] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const auth = useAuth();
@@ -44,43 +43,52 @@ export default function LoginPage() {
     }
   }, [user, isUserLoading, router]);
 
-  const onSubmit = async (values: LoginFormValues) => {
+  const handleLogin = async (values: LoginFormValues) => {
     setIsLoading(true);
     setError(null);
-
     try {
-      if (isRegistering) {
-        await createUserWithEmailAndPassword(auth, values.email, values.password);
-        toast({
-          title: 'Registration Successful',
-          description: 'You have been successfully registered and logged in.',
-        });
-        router.push('/');
-      } else {
-        await signInWithEmailAndPassword(auth, values.email, values.password);
-        toast({
-          title: 'Login Successful',
-          description: 'Welcome back!',
-        });
-        router.push('/');
-      }
+      await signInWithEmailAndPassword(auth, values.email, values.password);
+      toast({
+        title: 'Login Successful',
+        description: 'Welcome back!',
+      });
+      router.push('/');
     } catch (err: any) {
-      if (err.code === AuthErrorCodes.USER_DELETED) {
-        setError('User not found. Would you like to register?');
-        setIsRegistering(true); // Switch to register mode
-      } else if (err.code === AuthErrorCodes.EMAIL_EXISTS) {
-        setError('This email is already in use. Please log in.');
-        setIsRegistering(false); // Switch to login mode
-      } else if (err.code === AuthErrorCodes.INVALID_PASSWORD) {
+      if (err.code === AuthErrorCodes.USER_DELETED || err.code === 'auth/user-not-found') {
+        setError('User not found. Please register.');
+      } else if (err.code === AuthErrorCodes.INVALID_PASSWORD || err.code === 'auth/wrong-password') {
         setError('Incorrect password. Please try again.');
       } else {
-        setError(err.message || 'An unexpected error occurred.');
+        setError(err.message || 'An unexpected error occurred during login.');
       }
       console.error(err);
     } finally {
       setIsLoading(false);
     }
   };
+
+  const handleRegister = async (values: LoginFormValues) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      await createUserWithEmailAndPassword(auth, values.email, values.password);
+      toast({
+        title: 'Registration Successful',
+        description: 'You have been successfully registered and logged in.',
+      });
+      router.push('/');
+    } catch (err: any) {
+      if (err.code === AuthErrorCodes.EMAIL_EXISTS) {
+        setError('This email is already in use. Please log in.');
+      } else {
+        setError(err.message || 'An unexpected error occurred during registration.');
+      }
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
 
   if (isUserLoading || user) {
     return (
@@ -98,14 +106,14 @@ export default function LoginPage() {
         </div>
       <Card className="w-full max-w-sm">
         <CardHeader>
-          <CardTitle className="text-2xl">{isRegistering ? 'Register' : 'Login'}</CardTitle>
+          <CardTitle className="text-2xl">Access Your Account</CardTitle>
           <CardDescription>
-            {isRegistering ? 'Create an account to get started.' : 'Enter your credentials to access your account.'}
+            Enter your credentials to login or register.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            <form className="space-y-4">
               <FormField
                 control={form.control}
                 name="email"
@@ -133,25 +141,27 @@ export default function LoginPage() {
                 )}
               />
               {error && <p className="text-sm font-medium text-destructive">{error}</p>}
-              <Button type="submit" disabled={isLoading} className="w-full">
-                {isLoading ? 'Processing...' : isRegistering ? 'Register' : 'Login'}
-              </Button>
+              <div className="flex space-x-2">
+                <Button 
+                  type="button" 
+                  onClick={form.handleSubmit(handleLogin)} 
+                  disabled={isLoading} 
+                  className="w-full"
+                >
+                  {isLoading ? 'Processing...' : 'Login'}
+                </Button>
+                <Button 
+                  type="button" 
+                  onClick={form.handleSubmit(handleRegister)} 
+                  disabled={isLoading} 
+                  variant="outline"
+                  className="w-full"
+                >
+                  {isLoading ? 'Processing...' : 'Register'}
+                </Button>
+              </div>
             </form>
           </Form>
-          <div className="mt-4 text-center text-sm">
-            {isRegistering ? 'Already have an account?' : "Don't have an account?"}
-            <Button
-              variant="link"
-              className="pl-1"
-              onClick={() => {
-                setIsRegistering(!isRegistering);
-                setError(null);
-                form.reset();
-              }}
-            >
-              {isRegistering ? 'Login' : 'Register'}
-            </Button>
-          </div>
         </CardContent>
       </Card>
     </div>
