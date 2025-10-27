@@ -1,0 +1,147 @@
+/**
+ * @fileoverview Firestore Security Rules for NutriGenius Prototyping.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user profiles, diet plans, and progress tracking data.
+ * Recipes and shopping lists are publicly accessible.
+ *
+ * Data Structure:
+ * - /users/{userId}: Stores user profile information, with {userId} matching the Firebase Auth UID.
+ * - /users/{userId}/dietPlans/{dietPlanId}: Stores diet plans specific to each user.
+ * - /recipes/{recipeId}: Stores globally accessible recipes.
+ * - /shoppingLists/{shoppingListId}: Stores globally accessible shopping lists.
+ * - /users/{userId}/progressTracking/{progressTrackingId}: Stores progress tracking data specific to each user.
+ *
+ * Key Security Decisions:
+ * - User listing is disallowed.
+ * - Public read access is granted to recipes and shopping lists.
+ * - All write operations on user-owned data require authentication and ownership validation.
+ *
+ * Denormalization for Authorization:
+ *  - User-specific data is nested under /users/{userId} to simplify ownership checks.
+ *
+ * Structural Segregation:
+ * - Recipes and shopping lists are stored in top-level collections for public read access, while user-specific data is stored under the /users/{userId} collection to ensure privacy.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Protects the /users/{userId} collection, ensuring only the authenticated user can manage their own profile.
+     * @path /users/{userId}
+     * @allow (create) - An authenticated user can create their profile if the userId matches their auth UID.
+     * @allow (get, list, update, delete) - An authenticated user can only access their own profile.
+     * @deny (create) - If the userId does not match the authenticated user's UID.
+     * @deny (update, delete) - If the profile does not exist.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Protects the /users/{userId}/dietPlans/{dietPlanId} collection, ensuring only the authenticated user can manage their own diet plans.
+     * @path /users/{userId}/dietPlans/{dietPlanId}
+     * @allow (create) - An authenticated user can create diet plans under their profile.
+     * @allow (get, list, update, delete) - An authenticated user can only access diet plans under their profile.
+     * @deny (create) - If the userId does not match the authenticated user's UID.
+     * @deny (update, delete) - If the diet plan does not exist.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/dietPlans/{dietPlanId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Allows public read access to the /recipes/{recipeId} collection, while restricting write access.
+     * @path /recipes/{recipeId}
+     * @allow (get, list) - Any user can read recipes.
+     * @deny (create, update, delete) - Write access is not allowed.
+     * @principle Allows public read access for recipes.
+     */
+    match /recipes/{recipeId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Allows public read access to the /shoppingLists/{shoppingListId} collection, while restricting write access.
+     * @path /shoppingLists/{shoppingListId}
+     * @allow (get, list) - Any user can read shopping lists.
+     * @deny (create, update, delete) - Write access is not allowed.
+     * @principle Allows public read access for shopping lists.
+     */
+    match /shoppingLists/{shoppingListId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Protects the /users/{userId}/progressTracking/{progressTrackingId} collection, ensuring only the authenticated user can manage their own progress tracking data.
+     * @path /users/{userId}/progressTracking/{progressTrackingId}
+     * @allow (create) - An authenticated user can create progress tracking entries under their profile.
+     * @allow (get, list, update, delete) - An authenticated user can only access progress tracking entries under their profile.
+     * @deny (create) - If the userId does not match the authenticated user's UID.
+     * @deny (update, delete) - If the progress tracking entry does not exist.
+     * @principle Enforces document ownership for writes and restricts access to a user's own data tree.
+     */
+    match /users/{userId}/progressTracking/{progressTrackingId} {
+      function isSignedIn() {
+        return request.auth != null;
+      }
+
+      function isOwner(userId) {
+        return request.auth.uid == userId;
+      }
+
+      function isExistingOwner(userId) {
+        return isOwner(userId) && resource != null;
+      }
+
+      allow get: if isOwner(userId);
+      allow list: if isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isExistingOwner(userId);
+      allow delete: if isExistingOwner(userId);
+    }
+  }
+}

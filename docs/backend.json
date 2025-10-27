@@ -1,0 +1,257 @@
+{
+  "entities": {
+    "UserProfile": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "UserProfile",
+      "type": "object",
+      "description": "Represents a user's profile in the NutriGenius application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the UserProfile entity."
+        },
+        "bmi": {
+          "type": "number",
+          "description": "User's Body Mass Index."
+        },
+        "age": {
+          "type": "number",
+          "description": "User's age in years."
+        },
+        "medicalHistory": {
+          "type": "string",
+          "description": "User's past medical history details."
+        },
+        "dietPlanId": {
+          "type": "string",
+          "description": "Reference to DietPlan. (Relationship: UserProfile 1:1 DietPlan)"
+        },
+        "progressTrackingId": {
+          "type": "string",
+          "description": "Reference to ProgressTracking. (Relationship: UserProfile 1:1 ProgressTracking)"
+        }
+      },
+      "required": [
+        "id",
+        "bmi",
+        "age",
+        "medicalHistory"
+      ]
+    },
+    "DietPlan": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "DietPlan",
+      "type": "object",
+      "description": "Represents a personalized diet plan generated for a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the DietPlan entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name or title of the diet plan."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the diet plan."
+        },
+        "recipeIds": {
+          "type": "array",
+          "description": "References to Recipes. (Relationship: DietPlan N:N Recipe)",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ]
+    },
+    "Recipe": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Recipe",
+      "type": "object",
+      "description": "Represents a recipe suggestion aligned with diet plans.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Recipe entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the recipe."
+        },
+        "ingredients": {
+          "type": "string",
+          "description": "List of ingredients required for the recipe."
+        },
+        "instructions": {
+          "type": "string",
+          "description": "Step-by-step instructions for preparing the recipe."
+        },
+        "shoppingListId": {
+          "type": "string",
+          "description": "Reference to ShoppingList. (Relationship: Recipe 1:1 ShoppingList)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "ingredients",
+        "instructions"
+      ]
+    },
+    "ShoppingList": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ShoppingList",
+      "type": "object",
+      "description": "Represents a shopping list generated based on a diet plan.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ShoppingList entity."
+        },
+        "items": {
+          "type": "string",
+          "description": "List of items to purchase."
+        }
+      },
+      "required": [
+        "id",
+        "items"
+      ]
+    },
+    "ProgressTracking": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "ProgressTracking",
+      "type": "object",
+      "description": "Represents a user's progress and adherence to the diet plan.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the ProgressTracking entity."
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the progress tracking entry.",
+          "format": "date-time"
+        },
+        "weight": {
+          "type": "number",
+          "description": "User's weight at the time of tracking."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional notes or observations about the progress."
+        }
+      },
+      "required": [
+        "id",
+        "date",
+        "weight"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "UserProfile",
+          "schema": {
+            "$ref": "#/backend/entities/UserProfile"
+          },
+          "description": "Stores user profiles, uniquely identified by their Firebase Auth UID. This allows path-based ownership for all user-related data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Auth UID of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/dietPlans/{dietPlanId}",
+        "definition": {
+          "entityName": "DietPlan",
+          "schema": {
+            "$ref": "#/backend/entities/DietPlan"
+          },
+          "description": "Stores diet plans specific to each user.  Nested under the user's profile to ensure clear ownership.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Auth UID of the user."
+            },
+            {
+              "name": "dietPlanId",
+              "description": "The unique identifier for the diet plan."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/recipes/{recipeId}",
+        "definition": {
+          "entityName": "Recipe",
+          "schema": {
+            "$ref": "#/backend/entities/Recipe"
+          },
+          "description": "Stores globally accessible recipes. No specific ownership.",
+          "params": [
+            {
+              "name": "recipeId",
+              "description": "The unique identifier for the recipe."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/shoppingLists/{shoppingListId}",
+        "definition": {
+          "entityName": "ShoppingList",
+          "schema": {
+            "$ref": "#/backend/entities/ShoppingList"
+          },
+          "description": "Stores shopping lists. No specific ownership. Shopping lists are globally accessible, not user specific.",
+          "params": [
+            {
+              "name": "shoppingListId",
+              "description": "The unique identifier for the shopping list."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/progressTracking/{progressTrackingId}",
+        "definition": {
+          "entityName": "ProgressTracking",
+          "schema": {
+            "$ref": "#/backend/entities/ProgressTracking"
+          },
+          "description": "Stores progress tracking data specific to each user. Nested under the user's profile to ensure clear ownership.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The Firebase Auth UID of the user."
+            },
+            {
+              "name": "progressTrackingId",
+              "description": "The unique identifier for the progress tracking entry."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure authorization independence, clarity, and scalability for the NutriGenius application. User profiles, diet plans, recipes, shopping lists, and progress tracking are structured in a way that simplifies security rules and supports efficient data retrieval. Each user owns their profile and associated data (Diet Plans, Progress). Recipes are global and do not have a specific owner.  The structure employs path-based ownership for user-specific data and avoids hierarchical authorization dependencies by storing user profiles under `/users/{userId}` and nesting the user-specific entities within this structure. This facilitates secure list operations as the rules will be based on the user's ID.\n\nThe structure achieves Authorization Independence by nesting diet plans and progress tracking data within the user's document. This eliminates the need for `get()` calls in security rules to verify ownership and enables atomic operations.\n\nThis design promotes secure 'list' operations (QAPs) by structuring user-owned data under the `/users/{userId}` collection. Security rules can efficiently filter data based on the user ID in the path, preventing unauthorized access to other users' information. Recipes are global and can be listed without ownership restrictions."
+  }
+}
