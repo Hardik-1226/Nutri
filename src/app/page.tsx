@@ -21,6 +21,7 @@ import { dietPlanSchema } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { AuthButton } from '@/components/auth-button';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { Chatbot } from '@/components/chatbot';
 
 type LoadingState = {
   diet: boolean;
@@ -355,6 +356,7 @@ export default function NutriGeniusPage() {
           <p>&copy; {new Date().getFullYear()} NutriGenius. All rights reserved.</p>
         </div>
       </footer>
+      <Chatbot />
     </div>
   );
 }

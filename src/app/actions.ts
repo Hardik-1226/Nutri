@@ -6,6 +6,7 @@ import {
 } from '@/ai/flows/generate-diet-plan';
 import { generateShoppingList } from '@/ai/flows/generate-shopping-list';
 import { suggestRecipes } from '@/ai/flows/suggest-recipes';
+import { askChatbot } from '@/ai/flows/chatbot-flow';
 import { dietPlanSchema } from '@/lib/types';
 import type { z } from 'zod';
 
@@ -59,5 +60,20 @@ export async function suggestRecipesAction(
   } catch (e) {
     console.error(e);
     return { error: 'Failed to suggest recipes. Please try again.' };
+  }
+}
+
+export async function askChatbotAction(
+  question: string
+): Promise<{ data?: string; error?: string }> {
+  if (!question) {
+    return { error: 'Please enter a question.' };
+  }
+  try {
+    const result = await askChatbot({ question });
+    return { data: result.answer };
+  } catch (e) {
+    console.error(e);
+    return { error: 'The chatbot is currently unavailable. Please try again later.' };
   }
 }
