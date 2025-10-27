@@ -31,7 +31,7 @@ export function AuthButton() {
         <Button onClick={() => handleNavigate('/login')}>
           Login
         </Button>
-        <Button variant="outline" onClick={() => handleNavigate('/login')}>
+        <Button onClick={() => handleNavigate('/login')}>
           Register
         </Button>
       </div>
