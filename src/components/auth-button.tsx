@@ -12,8 +12,8 @@ export function AuthButton() {
   const auth = useAuth();
   const router = useRouter();
 
-  const handleLogin = () => {
-    router.push('/login');
+  const handleNavigate = (path: string) => {
+    router.push(path);
   };
 
   const handleLogout = async () => {
@@ -27,9 +27,14 @@ export function AuthButton() {
 
   if (!user) {
     return (
-      <Button onClick={handleLogin}>
-        Login
-      </Button>
+      <div className="flex items-center gap-2">
+        <Button onClick={() => handleNavigate('/login')}>
+          Login
+        </Button>
+        <Button variant="outline" onClick={() => handleNavigate('/login')}>
+          Register
+        </Button>
+      </div>
     );
   }
 
