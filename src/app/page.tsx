@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
-import { BrainCircuit, HeartPulse, Scale, Cake, ShoppingCart, Soup, Leaf, Bot, Activity, CheckCircle2 } from 'lucide-react';
+import { BrainCircuit, HeartPulse, Scale, Cake, ShoppingCart, Soup, Leaf, Bot, Activity, CheckCircle2, PieChart as PieChartIcon } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { generateDietPlanAction, generateShoppingListAction, suggestRecipesAction } from './actions';
@@ -22,6 +22,9 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { AuthButton } from '@/components/auth-button';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Chatbot } from '@/components/chatbot';
+import { type GenerateDietPlanOutput } from '@/ai/flows/generate-diet-plan';
+import { ResponsiveContainer, PieChart, Pie, Cell, Legend, Tooltip } from 'recharts';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 type LoadingState = {
   diet: boolean;
@@ -86,10 +89,123 @@ const ProgressTracker = () => {
   );
 };
 
+
+const DietPlanChart = ({ data }: { data: GenerateDietPlanOutput['macronutrientDistribution'] }) => {
+  const chartData = [
+    { name: 'Carbs', value: data.carbs, color: 'hsl(var(--chart-1))' },
+    { name: 'Protein', value: data.protein, color: 'hsl(var(--chart-2))' },
+    { name: 'Fat', value: data.fat, color: 'hsl(var(--chart-3))' },
+  ];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <PieChartIcon className="w-5 h-5 text-primary" />
+          <span>Macronutrient Distribution</span>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div className="w-full h-64">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={chartData}
+                cx="50%"
+                cy="50%"
+                labelLine={false}
+                outerRadius={80}
+                fill="#8884d8"
+                dataKey="value"
+                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+              >
+                {chartData.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+              </Pie>
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: 'hsl(var(--background))',
+                  borderColor: 'hsl(var(--border))',
+                }}
+              />
+              <Legend />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+const DietPlanDisplay = ({ plan }: { plan: GenerateDietPlanOutput }) => {
+  const dietPlanString = JSON.stringify(plan, null, 2);
+
+  return (
+    <div className="space-y-8">
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5 text-accent" />
+            Your Personalized Diet Plan
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">{plan.summary}</p>
+        </CardContent>
+      </Card>
+      
+      <DietPlanChart data={plan.macronutrientDistribution} />
+
+      <Card>
+        <CardHeader>
+            <CardTitle>Weekly Meal Plan</CardTitle>
+            <CardDescription>Here is your meal plan for the next 7 days.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <Accordion type="single" collapsible className="w-full">
+                {plan.weeklyPlan.map((dailyPlan, index) => (
+                <AccordionItem key={index} value={`item-${index}`}>
+                    <AccordionTrigger>{dailyPlan.day}</AccordionTrigger>
+                    <AccordionContent>
+                    <div className="space-y-4">
+                        <div>
+                        <h4 className="font-semibold">Breakfast</h4>
+                        <p className="text-muted-foreground">{dailyPlan.meals.breakfast}</p>
+                        </div>
+                        <div>
+                        <h4 className="font-semibold">Lunch</h4>
+                        <p className="text-muted-foreground">{dailyPlan.meals.lunch}</p>
+                        </div>
+                        <div>
+                        <h4 className="font-semibold">Dinner</h4>
+                        <p className="text-muted-foreground">{dailyPlan.meals.dinner}</p>
+
+                        </div>
+                        {dailyPlan.meals.snacks && (
+                        <div>
+                            <h4 className="font-semibold">Snacks</h4>
+                            <p className="text-muted-foreground">{dailyPlan.meals.snacks}</p>
+                        </div>
+                        )}
+                        <Separator />
+                         <p className="text-sm font-medium text-muted-foreground">{dailyPlan.dailyTotal}</p>
+                    </div>
+                    </AccordionContent>
+                </AccordionItem>
+                ))}
+            </Accordion>
+        </CardContent>
+      </Card>
+    </div>
+  )
+};
+
+
 export default function NutriGeniusPage() {
   const [isPending, startTransition] = useTransition();
   const [isLoading, setIsLoading] = useState<LoadingState>({ diet: false, list: false, recipes: false });
-  const [dietPlan, setDietPlan] = useState<string | null>(null);
+  const [dietPlan, setDietPlan] = useState<GenerateDietPlanOutput | null>(null);
   const [shoppingList, setShoppingList] = useState<string | null>(null);
   const [recipes, setRecipes] = useState<string[] | null>(null);
   const { toast } = useToast();
@@ -130,7 +246,7 @@ export default function NutriGeniusPage() {
     if (!dietPlan) return;
     setIsLoading(prev => ({ ...prev, list: true }));
     startTransition(async () => {
-      const result = await generateShoppingListAction(dietPlan);
+      const result = await generateShoppingListAction(JSON.stringify(dietPlan));
       if (result.error) {
         toast({
           variant: 'destructive',
@@ -148,7 +264,7 @@ export default function NutriGeniusPage() {
     if (!dietPlan) return;
     setIsLoading(prev => ({ ...prev, recipes: true }));
     startTransition(async () => {
-      const result = await suggestRecipesAction(dietPlan);
+      const result = await suggestRecipesAction(JSON.stringify(dietPlan));
       if (result.error) {
         toast({
           variant: 'destructive',
@@ -282,26 +398,21 @@ export default function NutriGeniusPage() {
             )}
             {dietPlan && (
               <>
+                <DietPlanDisplay plan={dietPlan} />
                 <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <CheckCircle2 className="w-5 h-5 text-accent" />
-                      Your Personalized Diet Plan
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <pre className="whitespace-pre-wrap font-body text-sm bg-muted p-4 rounded-md">{dietPlan}</pre>
-                  </CardContent>
-                  <CardFooter className="flex-wrap gap-2">
-                    <Button onClick={handleGenerateShoppingList} disabled={isPending || isLoading.list}>
-                      <ShoppingCart className="mr-2 h-4 w-4" />
-                      {isLoading.list ? 'Creating List...' : 'Generate Shopping List'}
-                    </Button>
-                    <Button onClick={handleSuggestRecipes} disabled={isPending || isLoading.recipes} variant="outline">
-                      <Soup className="mr-2 h-4 w-4" />
-                      {isLoading.recipes ? 'Finding Recipes...' : 'Suggest Recipes'}
-                    </Button>
-                  </CardFooter>
+                    <CardHeader>
+                        <CardTitle>Next Steps</CardTitle>
+                    </CardHeader>
+                    <CardContent className="flex flex-wrap gap-2">
+                         <Button onClick={handleGenerateShoppingList} disabled={isPending || isLoading.list}>
+                            <ShoppingCart className="mr-2 h-4 w-4" />
+                            {isLoading.list ? 'Creating List...' : 'Generate Shopping List'}
+                        </Button>
+                        <Button onClick={handleSuggestRecipes} disabled={isPending || isLoading.recipes} variant="outline">
+                            <Soup className="mr-2 h-4 w-4" />
+                            {isLoading.recipes ? 'Finding Recipes...' : 'Suggest Recipes'}
+                        </Button>
+                    </CardContent>
                 </Card>
 
                 <ProgressTracker />

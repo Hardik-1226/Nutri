@@ -3,6 +3,7 @@
 import {
   generateDietPlan,
   type GenerateDietPlanInput,
+  type GenerateDietPlanOutput
 } from '@/ai/flows/generate-diet-plan';
 import { generateShoppingList } from '@/ai/flows/generate-shopping-list';
 import { suggestRecipes } from '@/ai/flows/suggest-recipes';
@@ -12,7 +13,7 @@ import type { z } from 'zod';
 
 export async function generateDietPlanAction(
   values: z.infer<typeof dietPlanSchema>
-): Promise<{ data?: string; error?: string }> {
+): Promise<{ data?: GenerateDietPlanOutput; error?: string }> {
   const validatedValues = dietPlanSchema.safeParse(values);
   if (!validatedValues.success) {
     return { error: 'Invalid input. Please check your entries and try again.' };
@@ -25,7 +26,7 @@ export async function generateDietPlanAction(
 
   try {
     const result = await generateDietPlan(input);
-    return { data: result.dietPlan };
+    return { data: result };
   } catch (e) {
     console.error(e);
     return { error: 'Failed to generate diet plan. The AI service may be temporarily unavailable. Please try again later.' };

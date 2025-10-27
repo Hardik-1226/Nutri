@@ -25,8 +25,27 @@ const GenerateDietPlanInputSchema = z.object({
 });
 export type GenerateDietPlanInput = z.infer<typeof GenerateDietPlanInputSchema>;
 
+const MealSchema = z.object({
+  breakfast: z.string().describe('Breakfast meal suggestion.'),
+  lunch: z.string().describe('Lunch meal suggestion.'),
+  dinner: z.string().describe('Dinner meal suggestion.'),
+  snacks: z.string().optional().describe('Snack suggestions.'),
+});
+
+const DailyPlanSchema = z.object({
+  day: z.string().describe('The day of the week (e.g., Monday).'),
+  meals: MealSchema,
+  dailyTotal: z.string().describe('Summary of total calories and macros for the day.'),
+});
+
 const GenerateDietPlanOutputSchema = z.object({
-  dietPlan: z.string().describe('A personalized diet plan for the user.'),
+  summary: z.string().describe('A brief, encouraging summary of the diet plan strategy.'),
+  macronutrientDistribution: z.object({
+      carbs: z.number().describe('Percentage of carbohydrates.'),
+      protein: z.number().describe('Percentage of protein.'),
+      fat: z.number().describe('Percentage of fat.'),
+    }).describe('The recommended macronutrient distribution.'),
+  weeklyPlan: z.array(DailyPlanSchema).length(7).describe('A 7-day meal plan.'),
 });
 export type GenerateDietPlanOutput = z.infer<typeof GenerateDietPlanOutputSchema>;
 
@@ -38,17 +57,25 @@ const prompt = ai.definePrompt({
   name: 'generateDietPlanPrompt',
   input: {schema: GenerateDietPlanInputSchema},
   output: {schema: GenerateDietPlanOutputSchema},
-  prompt: `You are a registered dietitian creating personalized diet plans for patients.
+  prompt: `You are a registered dietitian creating personalized diet plans. Based on the user's health profile, generate a comprehensive 7-day diet plan.
 
-  Based on the following information, create a diet plan tailored to the user's needs and medical history.
+  User Health Profile:
+  - BMI: {{{bmi}}}
+  - Age: {{{age}}}
+  - Medical History: {{{medicalHistory}}}
+  - Dietary Preferences: {{{dietaryPreferences}}}
 
-  BMI: {{{bmi}}}
-  Age: {{{age}}}
-  Medical History: {{{medicalHistory}}}
-  Dietary Preferences: {{{dietaryPreferences}}}
+  Your response must be a JSON object that strictly follows the defined output schema.
 
-  The diet plan should be easy to follow and include specific meal suggestions.
-  Consider any medical conditions when creating the plan. Format the diet plan in markdown.
+  Instructions:
+  1.  **Summary**: Write a short, motivational summary of the diet plan's goals.
+  2.  **Macronutrient Distribution**: Provide a percentage-based breakdown for carbohydrates, protein, and fat that is appropriate for the user's profile. The sum must be 100.
+  3.  **Weekly Plan**: Create a detailed meal plan for each of the 7 days (Monday to Sunday).
+      - For each day, provide specific, healthy, and appealing suggestions for breakfast, lunch, and dinner.
+      - Include a brief summary of the total estimated calories and macronutrients for each day.
+      - If applicable, suggest healthy snacks.
+  
+  Ensure the entire plan is tailored to the user's medical history and dietary preferences.
   `,
 });
 
