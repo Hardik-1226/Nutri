@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { generateDietPlanAction, generateShoppingListAction, suggestRecipesAction } from './actions';
 import { dietPlanSchema } from '@/lib/types';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { AuthButton } from '@/components/auth-button';
 
 type LoadingState = {
   diet: boolean;
@@ -166,6 +167,9 @@ export default function NutriGeniusPage() {
           <div className="flex items-center gap-2">
             <BrainCircuit className="h-7 w-7 text-primary" />
             <h1 className="text-2xl font-bold text-foreground">NutriGenius</h1>
+          </div>
+          <div className="ml-auto">
+            <AuthButton />
           </div>
         </div>
       </header>
