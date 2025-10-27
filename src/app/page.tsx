@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Progress } from '@/components/ui/progress';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Separator } from '@/components/ui/separator';
-import { BrainCircuit, HeartPulse, Scale, Cake, ShoppingCart, Soup, Leaf, Bot, Activity, CheckCircle2, PieChart as PieChartIcon, Carrot, Beef, Milk, Wheat } from 'lucide-react';
+import { BrainCircuit, HeartPulse, Scale, Cake, ShoppingCart, Soup, Leaf, Bot, Activity, CheckCircle2, PieChart as PieChartIcon, Carrot, Beef, Milk, Wheat, ChevronRight } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { generateDietPlanAction, generateShoppingListAction, suggestRecipesAction } from './actions';
@@ -25,7 +25,7 @@ import { Chatbot } from '@/components/chatbot';
 import { type GenerateDietPlanOutput } from '@/ai/flows/generate-diet-plan';
 import { type GenerateShoppingListOutput } from '@/ai/flows/generate-shopping-list';
 import { ResponsiveContainer, PieChart, Pie, Cell, Legend, Tooltip } from 'recharts';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { useRouter } from 'next/navigation';
 
 type LoadingState = {
   diet: boolean;
@@ -140,6 +140,13 @@ const DietPlanChart = ({ data }: { data: GenerateDietPlanOutput['macronutrientDi
 };
 
 const DietPlanDisplay = ({ plan }: { plan: GenerateDietPlanOutput }) => {
+  const router = useRouter();
+
+  const handleDayClick = (day: string) => {
+    sessionStorage.setItem('dietPlan', JSON.stringify(plan));
+    router.push(`/plan/${day.toLowerCase()}`);
+  };
+
   return (
     <div className="space-y-8">
       <Card>
@@ -159,41 +166,21 @@ const DietPlanDisplay = ({ plan }: { plan: GenerateDietPlanOutput }) => {
       <Card>
         <CardHeader>
             <CardTitle>Weekly Meal Plan</CardTitle>
-            <CardDescription>Here is your meal plan for the next 7 days.</CardDescription>
+            <CardDescription>Select a day to see the detailed meal plan.</CardDescription>
         </CardHeader>
         <CardContent>
-            <Accordion type="single" collapsible className="w-full">
-                {plan.weeklyPlan.map((dailyPlan, index) => (
-                <AccordionItem key={index} value={`item-${index}`}>
-                    <AccordionTrigger>{dailyPlan.day}</AccordionTrigger>
-                    <AccordionContent>
-                    <div className="space-y-4">
-                        <div>
-                        <h4 className="font-semibold">Breakfast</h4>
-                        <p className="text-muted-foreground">{dailyPlan.meals.breakfast}</p>
-                        </div>
-                        <div>
-                        <h4 className="font-semibold">Lunch</h4>
-                        <p className="text-muted-foreground">{dailyPlan.meals.lunch}</p>
-                        </div>
-                        <div>
-                        <h4 className="font-semibold">Dinner</h4>
-                        <p className="text-muted-foreground">{dailyPlan.meals.dinner}</p>
-
-                        </div>
-                        {dailyPlan.meals.snacks && (
-                        <div>
-                            <h4 className="font-semibold">Snacks</h4>
-                            <p className="text-muted-foreground">{dailyPlan.meals.snacks}</p>
-                        </div>
-                        )}
-                        <Separator />
-                         <p className="text-sm font-medium text-muted-foreground">{dailyPlan.dailyTotal}</p>
-                    </div>
-                    </AccordionContent>
-                </AccordionItem>
-                ))}
-            </Accordion>
+          <div className="space-y-2">
+            {plan.weeklyPlan.map((dailyPlan, index) => (
+              <button
+                key={index}
+                onClick={() => handleDayClick(dailyPlan.day)}
+                className="w-full text-left p-4 rounded-lg transition-colors hover:bg-muted/50 flex justify-between items-center"
+              >
+                <span className="font-semibold">{dailyPlan.day}</span>
+                <ChevronRight className="w-5 h-5 text-muted-foreground" />
+              </button>
+            ))}
+          </div>
         </CardContent>
       </Card>
     </div>
